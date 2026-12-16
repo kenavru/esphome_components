@@ -1,5 +1,8 @@
 #pragma once
 #include <atomic>
+#include <cmath>
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
 #include <vector>
 #include <tuple>
 #include <string>
@@ -13,7 +16,7 @@
 #include "commands.h"
 
 #ifndef PANASONIC_HEATPUMP_VERSION
-#define PANASONIC_HEATPUMP_VERSION "0.0.11"
+#define PANASONIC_HEATPUMP_VERSION "0.0.12"
 #endif
 
 #ifndef KEEP_STATE
@@ -63,6 +66,25 @@ class PanasonicHeatpumpEntity {
   int keep_state_{0};
 };
 
+// ADR-006: a field the model does not provide is sent as 0, or as 0x32 for the
+// optional zone/buffer/solar/pool water sensors. After the -128 offset of the
+// temperature formulas these are the only two values that cannot be a real
+// measurement.
+inline bool is_unsupported_temperature(const float value) {
+  return std::fabs(value + 128.0f) < 0.01f || std::fabs(value + 78.0f) < 0.01f;
+}
+
+// ADR-006: pass a sentinel through only when the user asked for raw values.
+inline float checked_temperature(const float value, const bool report_raw) {
+  return (!report_raw && is_unsupported_temperature(value)) ? NAN : value;
+}
+
+// NAN means unknown, so two unknowns must compare equal to avoid a state
+// publication on every frame.
+inline bool same_temperature(const float lhs, const float rhs) {
+  return (std::isnan(lhs) && std::isnan(rhs)) || lhs == rhs;
+}
+
 class PanasonicHeatpumpComponent : public PollingComponent, public uart::UARTDevice {
  public:
   PanasonicHeatpumpComponent() = default;
@@ -86,6 +108,12 @@ class PanasonicHeatpumpComponent : public PollingComponent, public uart::UARTDev
   }
   void set_log_uart_msg(bool active) {
     this->log_uart_msg_ = active;
+  }
+  void set_report_unsupported_values(bool active) {
+    this->report_unsupported_values_ = active;
+  }
+  bool get_report_unsupported_values() const {
+    return this->report_unsupported_values_;
   }
   // functions to use in esphome lambda
   int get_response_byte(const int index);
@@ -131,6 +159,7 @@ class PanasonicHeatpumpComponent : public PollingComponent, public uart::UARTDev
  protected:
   // options variables
   bool log_uart_msg_{false};
+  bool report_unsupported_values_{false};
   std::atomic<uint32_t> last_client_request_time_{0};
   uint32_t uart_client_timeout_{10000};                      // 10 sec
   static const uint32_t DEFAULT_REQUEST_SEND_INTERVAL{250};  // 250 ms
@@ -143,6 +172,7 @@ class PanasonicHeatpumpComponent : public PollingComponent, public uart::UARTDev
   TaskHandle_t uart_client_task_handle_{nullptr};
   QueueHandle_t response_queue_handle_{nullptr};
   QueueHandle_t request_queue_handle_{nullptr};
+  SemaphoreHandle_t uart_client_access_mutex_{nullptr};
   uart::UARTComponent* uart_client_{nullptr};
   std::vector<uint8_t> heatpump_default_message_;
   std::vector<uint8_t> heatpump_extra_message_;

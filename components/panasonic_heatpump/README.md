@@ -16,6 +16,8 @@
 > Since v0.0.8 this component uses threads to process the UART communication.  
 > But if you still want to use an ESP8266 controller or the arduino framework,  
 > please use the branch `heatpump/arduino`.  
+> On other targets the component now fails configuration validation with an
+> explanatory error instead of a compiler error.
 >
 > ```yaml
 > external_components:
@@ -28,7 +30,7 @@
 
 ### Wiring
 
-![wiring_adum1201.png](../../prototypes/panasonic_heatpump/wiring_adum1201.png)
+![wiring_panasonic_adum1201.png](../../prototypes/panasonic_heatpump/wiring_panasonic_adum1201.png)
 
 ### CN-CNT Pinout (from top to bottom)
 
@@ -76,6 +78,7 @@ panasonic_heatpump:
   uart_id: uart_heatpump
   uart_client_id: uart_cz_taw1
   log_uart_msg: true
+  report_unsupported_values: false
   update_interval: 5s
   uart_client_timeout: 10s
   request_send_interval: 1500ms
@@ -143,8 +146,36 @@ Thanks to [oxyde42](https://github.com/oxyde42) there is also an exmaple yaml co
 * **uart_id** (Optional, [ID](https://esphome.io/guides/configuration-types/#id)): Manually specify the UART ID of the Heatpump. Required if multiple UART buses are defined.
 * **uart_client_id** (*Optional*, [ID](https://esphome.io/guides/configuration-types/#id)): Manually specify the UART ID of an additonal UART client like the Panasonic CZ-TAW1. If this ID is not set then your ESP controller will send the polling request messages.
 * **log_uart_msg** (*Optional*, boolean): Shows the raw UART messages in the logs, if set to `true`. The messages will be written to the log level `INFO`. Defaults to false.
+* **report_unsupported_values** (*Optional*, boolean): Publish the raw out-of-range value for entities whose field is not provided by the heat pump (for example `-128 °C`, `-78 °C`, `-4.0 K` or `-1`) instead of an unknown state. This option affects numeric sensors, numbers, climate and water heater entities. Text sensors always report `unknown` instead of `UNDEFINED`; binary sensors cannot distinguish an unset field from `false`. Defaults to `false`.
 * **uart_client_timeout** (*Optional*, [Time](https://esphome.io/guides/configuration-types/#time)): Maximum idle time for the `uart_client_id` connection. If no request is sent from the UART client for this duration, the component will send a POLLING request to the heatpump. This will (hopefully) prevent the heatpump from becoming unresponsive. This feature can also be disabled by setting this option to `100ms` or lower. Defaults to `10s`.
 * **request_send_interval** (*Optional*, [Time](https://esphome.io/guides/configuration-types/#time)): Minimum delay between UART requests. This can be increased for devices that need a larger gap between queued commands. Defaults to `250ms`.
+
+### Model support
+
+Not every TOP or SET is available on every heat pump model. A field that the heat pump does not provide reads `0` (or `0x32` for the optional zone, buffer, solar and pool water sensors) and is still passed through the normal formula, so it can show an impossible value such as `-128 °C`, `-78 °C`, `-4.0 K`, `-0.1 kW` or `-5 min`. Those values are not measurement errors; the model simply does not report that field.
+
+By default (`report_unsupported_values: false`), numeric sensors detect these out-of-range values and publish an unknown state instead, so Home Assistant shows the entity as unknown rather than a plausible-looking number. Numbers keep their last valid value, and climate and water heater entities report an unknown temperature, because a writable target is worse when it is wrong than when it is missing. Set `report_unsupported_values: true` to publish the raw out-of-range values. Text sensors always publish `unknown` instead of `UNDEFINED`, independent of this option. Binary sensors cannot distinguish an unset field from `false` and keep reporting `false`.
+
+The per-model support matrix for every TOP and SET is maintained in the **[Heishamon Decode](https://docs.google.com/spreadsheets/d/1IpGPg_Z_M5kcAj3TD48ABNItpEJu0iUv2wz5jdXhKX8/edit)** spreadsheet (sheets `TOP`, `SET`, `XTOP`, `OTOP`, `OSET` and `Models`). Check it for your model before enabling an entity.
+
+Known constraints from the HeishaMon documentation:
+
+| Entity | Constraint |
+|---|---|
+| `top96`, `top97`, `top98`, `set21`, `set22`, `set23` | J series only |
+| `top106`, `set42` | J series only |
+| `top115`, `top116`, `top117` | K/L series |
+| `top143`, `set43` | K/L series All-In-One only |
+| `top145` | J series |
+| `top151` | K/L series |
+| `top170`-`top196` | tested on M series only; on K and J series several of these fields report `0x00` |
+| `top197`, `top198` | verified on H/J/K/L series |
+| `set47` | hardware-tested on J series |
+| `set48` | verified on an Aquarea unit (fault-code reset) |
+| `set49`, `set50` | L series, experimental |
+| `set51`-`set55` | documented, not hardware-tested |
+
+In addition, some topics only carry meaningful values when the related function is installed or enabled, for example the optional PCB (`top110`, `top120`, `top122`), buffer tank, DHW tank, SG Ready, bivalent control and the extra pump.
 
 ### Sensors
 
@@ -375,11 +406,11 @@ sensor:
     top173:
       name: "DHW Booster Delay"
     top174:
-      name: "Efficiency Stage 1 Time"
+      name: "Efficiency Stage1 Time"
     top175:
-      name: "Efficiency Stage 2 Time"
+      name: "Efficiency Stage2 Time"
     top176:
-      name: "Efficiency Stage 3 Time"
+      name: "Efficiency Stage3 Time"
     top177:
       name: "Sensor Offset Remote Th1"
     top178:
@@ -594,7 +625,6 @@ text_sensor:
 All numbers are optional and all options from [number component](https://esphome.io/components/number/) can be applied.  
 Additionally the options `min_value`, `max_value` and `step` can override the default limits of each set entitiy.  
 This is usefull for example for `set5` to `set8` if `direct temperature` is configured instead of `compensation curve` (see `top76` and `top81`).  
-In Direct mode the numbers are absolute temperatures, not shifts: use `min_value: 20`, `max_value: 60` for `set5` / `set7` (heat) and `min_value: 5`, `max_value: 20` for `set6` / `set8` (cool). Do the same on the `zone1` / `zone2` climates with `min_temperature` / `max_temperature`.
 Here a list of all supported numbers:
 
 ```yaml
@@ -668,19 +698,21 @@ number:
       name: "Set Bivalent AP Stop Temp"
     set46:
       name: "Set Heater On Outdoor Temp"
-    set47:
-      name: "Set Heat To Cool Temp"
-    set48:
-      name: "Set Cool To Heat Temp"
-    set_sterilization_temp:
+    set49:
       name: "Set Sterilization Temp"
-    set_sterilization_max_time:
+    set50:
       name: "Set Sterilization Max Time"
-    set_room_operation_max_time:
+    set51:
+      name: "Set Heat To Cool Temp"
+    set52:
+      name: "Set Cool To Heat Temp"
+    set53:
       name: "Set Room Operation Max Time"
-    set_dhw_heatup_max_time:
+    set54:
       name: "Set DHW Heatup Max Time"
 ```
+
+> **Note:** `set47` and `set48` previously meant Heat-To-Cool/Cool-To-Heat and are now `set51`/`set52`, matching the HeishaMon numbering. `set47`/`set48` are reused for `Set Force Heater` and `Set Reset` as defined upstream.
 
 ### Switches
 
@@ -716,13 +748,15 @@ switch:
       name: "Set External Heat Cool Control"
     set34:
       name: "Set Bivalent Control"
-    error_reset:
-      name: "Error Reset (Restart Heatpump)"
-    force_heater:
-      name: "Force Heater"
-    quiet_mode_schedule:
-      name: "Quiet Mode Schedule"
+    set47:
+      name: "Set Force Heater"
+    set48:
+      name: "Set Reset"
+    set55:
+      name: "Set Quiet Mode Schedule"
 ```
+
+> **Note:** `error_reset` is deprecated; use `set48` (`Set Reset`). The old key is still accepted, logs a deprecation warning, and is mapped to `set48`. It will be removed in 0.1.0.
 
 ### Selects
 
@@ -855,14 +889,14 @@ text_sensor:
 - **Heater enable has two layers.** `set44` / `set45` (`top58` / `top59`) only allow or block the heater per mode. `top167 Backup Heater Enable` is the custom-menu master switch and is **read-only** over CN-CNT. To turn the backup heater off completely, use the controller's *Installer / custom menu → Back-up heater*.
 - **Disabled does not mean never.** The K/L indoor unit still energises the backup heater for defrost, anti-freeze and indoor heat-exchanger protection. Panasonic documents this explicitly ("Backup heater is automatically turned ON when it is disabled … protection control of the indoor unit heat exchanger"). Do not cut the heater supply to prevent it: low water temperature during deice can then raise a malfunction.
 - **Model-specific TOPs.** `top115` (water pressure), `top117` (economizer outlet), `top141` (quiet mode priority), `top143` (DHW sensor selection, All-In-One only), `top151` (DHW defrost), `top162` (heat/cool switch), `top167`/`top168` (custom menu) and `top197`/`top198` (rated capacity / Standard vs T-CAP) are K/L series values. `top145` (DHW capacity mode) is J-series only, and `top126` (second inlet) is L-series only; they may read as undefined on other models.
-- **Force Heater** (`force_heater`, same as `SET47` / the Heater button on the remote) bypasses the normal outdoor-temperature and mode gating and is the first thing to check when the internal heater runs while everything appears disabled. Its state is reported by `top68 Force Heater State`.
+- **Force Heater** (`set47`, same as `SET47` / the Heater button on the remote) bypasses the normal outdoor-temperature and mode gating and is the first thing to check when the internal heater runs while everything appears disabled. Its state is reported by `top68 Force Heater State`.
 
 ### Write safety
 
 - Read-only TOP entities cannot change the heat pump.
 - Every writable entity only sends a command when you change it (or an automation calls it); nothing is written during boot or polling.
 - The new controls use the same offsets, scaling, and value ranges as HeishaMon's documented commands (`SET47`, `SET49`, `SET50`, `SET53`, `SET54`, `SET55`).
-- The new `force_heater` and `quiet_mode_schedule` switches read the current byte from the last response and preserve the neighbouring fields before writing. `force_heater` is equivalent to pressing the remote's Heater button and intentionally runs the backup heater, so leave it off unless you are testing.
+- The `set47` and `set55` switches read the current byte from the last response and preserve the neighbouring fields before writing. `set47` is equivalent to pressing the remote's Heater button and intentionally runs the backup heater, so leave it off unless you are testing.
 - Heater start/stop delta (`set22`/`set23`) and bivalent advanced start/stop (`set37`/`set38`) only change configuration values; they do not command the heater directly.
 
 ## Known Issues
@@ -873,7 +907,7 @@ If the CZ-TAW1 is also connected to the ESP controller you will probably see som
 These are initial request messages.  
 To solve this problem you can try one of the follwing:
 
-* enable the switch `error_reset`
+* enable the switch `set48`
 * turn off and on the power of the heatpump (switching the heatpump off is not enough)
 
 The heatpump will restart and should respond to the requests.
@@ -882,3 +916,5 @@ The heatpump will restart and should respond to the requests.
 
 :heart: A big THANKS to [Egyras](https://github.com/Egyras), [IgorYbema](https://github.com/IgorYbema) and the work done on the repository [HeishaMon](https://github.com/heishamon/HeishaMon) for decoding the panasonic uart protocol and providing information to build hardware based on an ESP Chip.  
 :heart: Thanks to the whole home assistant community for sharing their knowlege and helping me to create this ESPHome component!  
+
+* [Heishamon Decode](https://docs.google.com/spreadsheets/d/1IpGPg_Z_M5kcAj3TD48ABNItpEJu0iUv2wz5jdXhKX8/edit) - per-model TOP/SET support matrix

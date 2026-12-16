@@ -42,6 +42,7 @@ panasonic_heatpump:
   uart_id: uart_heatpump
   uart_client_id: uart_cz_taw1
   log_uart_msg: true
+  report_unsupported_values: true
   update_interval: 3s
 
 # Test all sensor types
@@ -271,11 +272,11 @@ sensor:
     top173:
       name: "DHW Booster Delay"
     top174:
-      name: "Efficiency Stage 1 Time"
+      name: "Efficiency Stage1 Time"
     top175:
-      name: "Efficiency Stage 2 Time"
+      name: "Efficiency Stage2 Time"
     top176:
-      name: "Efficiency Stage 3 Time"
+      name: "Efficiency Stage3 Time"
     top177:
       name: "Sensor Offset Remote Th1"
     top178:
@@ -536,13 +537,19 @@ number:
       name: "Set Bivalent AP Start Temp"
     set38:
       name: "Set Bivalent AP Stop Temp"
-    set_sterilization_temp:
+    set46:
+      name: "Set Heater On Outdoor Temp"
+    set49:
       name: "Set Sterilization Temp"
-    set_sterilization_max_time:
+    set50:
       name: "Set Sterilization Max Time"
-    set_room_operation_max_time:
+    set51:
+      name: "Set Heat To Cool Temp"
+    set52:
+      name: "Set Cool To Heat Temp"
+    set53:
       name: "Set Room Operation Max Time"
-    set_dhw_heatup_max_time:
+    set54:
       name: "Set DHW Heatup Max Time"
 
 # Test all select controls
@@ -601,12 +608,12 @@ switch:
       name: "Set External Heat Cool Control"
     set34:
       name: "Set Bivalent Control"
-    error_reset:
-      name: "Error Reset (Restart Heatpump)"
-    force_heater:
-      name: "Force Heater"
-    quiet_mode_schedule:
-      name: "Quiet Mode Schedule"
+    set47:
+      name: "Set Force Heater"
+    set48:
+      name: "Set Reset"
+    set55:
+      name: "Set Quiet Mode Schedule"
 
 # Test climate platform
 climate:

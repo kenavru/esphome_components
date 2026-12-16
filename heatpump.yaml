@@ -746,24 +746,24 @@ number:
       max_value: 20
       step: 1
     # Outdoor temperature for automatic Heat -> Cool switching (11..25 °C).
-    set47:
+    set51:
       name: "Set Heat To Cool Temp"
     # Outdoor temperature for automatic Cool -> Heat switching (5..14 °C).
-    set48:
+    set52:
       name: "Set Cool To Heat Temp"
-    # --- new HeishaMon parity numbers ---
+    # --- HeishaMon parity numbers ---
     # --- Sterilization / timing ---
     # DHW sterilization target (55..75 °C).
-    set_sterilization_temp:
+    set49:
       name: "Set Sterilization Temp"
     # DHW sterilization hold time (5..60 min, 5-min steps).
-    set_sterilization_max_time:
+    set50:
       name: "Set Sterilization Max Time"
     # Max room heating time before DHW (30..7620 min, 30-min steps).
-    set_room_operation_max_time:
+    set53:
       name: "Set Room Operation Max Time"
     # Max DHW heat-up time (1..254 min).
-    set_dhw_heatup_max_time:
+    set54:
       name: "Set DHW Heatup Max Time"
 
 switch:
@@ -810,15 +810,15 @@ switch:
     set34:
       name: "Set Bivalent Control"
     # Reset/restart the heat pump (clears latched errors).
-    error_reset:
+    set48:
       name: "Error Reset"
-    # --- new HeishaMon parity switches ---
-    # WARNING: force_heater is the remote's "Heater" button and deliberately
+    # --- HeishaMon parity switches ---
+    # WARNING: set47 is the remote's "Heater" button and deliberately
     # runs the 3 kW backup heater. Uncomment only while diagnosing.
-    #force_heater:
+    #set47:
     #  name: "Force Heater"
     # Enable/disable the quiet-mode schedule (top3).
-    quiet_mode_schedule:
+    set55:
       name: "Quiet Mode Schedule"
 
 select:

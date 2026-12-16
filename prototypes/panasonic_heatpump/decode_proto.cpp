@@ -1,31 +1,31 @@
 #include "decode_proto.h"
 
-int getBit1(uint8_t input)
+int getBit7(uint8_t input)
 {
   return (input >> 7);
 }
 
-int getBit1and2(uint8_t input)
+int getBit7and6(uint8_t input)
 {
   return ((input >> 6) - 1);
 }
 
-int getBit3and4(uint8_t input)
+int getBit5and4(uint8_t input)
 {
   return (((input >> 4) & 0b11) - 1);
 }
 
-int getBit5and6(uint8_t input)
+int getBit3and2(uint8_t input)
 {
   return (((input >> 2) & 0b11) - 1);
 }
 
-int getBit7and8(uint8_t input)
+int getBit1and0(uint8_t input)
 {
   return ((input & 0b11) - 1);
 }
 
-int getBit3and4and5(uint8_t input)
+int getBit5and4and3(uint8_t input)
 {
   return (((input >> 3) & 0b111) - 1);
 }
@@ -199,13 +199,13 @@ std::string getErrorInfo(uint8_t errorType, uint8_t errorNumber)
   switch (error_type)
   {
   case 177: // B1=F type error
-    sprintf(error_string, "F%02X", error_number);
+    snprintf(error_string, sizeof(error_string), "F%02X", error_number);
     break;
   case 161: // A1=H type error
-    sprintf(error_string, "H%02X", error_number);
+    snprintf(error_string, sizeof(error_string), "H%02X", error_number);
     break;
   default:
-    sprintf(error_string, "No error");
+    snprintf(error_string, sizeof(error_string), "No error");
     break;
   }
 

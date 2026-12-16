@@ -108,33 +108,51 @@ constexpr const uint8_t KnownModels[NUMBER_OF_MODELS][10] = {
     {0xE2, 0xCF, 0x0B, 0x84, 0x05, 0x12, 0xD0, 0x0B, 0x93, 0x05},  // 70
     {0xE2, 0xD5, 0x0B, 0x35, 0x99, 0x83, 0x92, 0x0D, 0x29, 0x98},  // 71
     {0x12, 0xD7, 0x0B, 0x98, 0x14, 0x35, 0x94, 0x0D, 0x83, 0x10},  // 72
+    {0xE2, 0xCF, 0x0C, 0x77, 0x09, 0x12, 0xD0, 0x0B, 0x05, 0x11},  // 73
+    {0xC2, 0xD3, 0x0D, 0x33, 0x65, 0xB2, 0xD3, 0x0B, 0x94, 0x65},  // 74
+    {0x12, 0xD7, 0x0D, 0x98, 0x14, 0x37, 0x94, 0x0E, 0x84, 0x10},  // 75
+    {0x12, 0xD7, 0x0D, 0x98, 0x11, 0x39, 0x94, 0x0F, 0x84, 0x10},  // 76
+    {0x12, 0xD7, 0x0D, 0x85, 0x11, 0x37, 0x94, 0x0E, 0x84, 0x10},  // 77
+    {0xE2, 0xD5, 0x0B, 0x34, 0x99, 0x83, 0x92, 0x0D, 0x29, 0x98},  // 78
+    {0xE2, 0xD5, 0x0B, 0x12, 0x95, 0x02, 0xD6, 0x0F, 0x70, 0x95},  // 79
+    {0x12, 0xD7, 0x0C, 0x98, 0x14, 0x33, 0x94, 0x0C, 0x83, 0x10},  // 80
+    {0xE2, 0xD5, 0x0D, 0x99, 0x94, 0x02, 0xD6, 0x10, 0x67, 0x95},  // 81
+    {0xE2, 0xD5, 0x0F, 0x36, 0x99, 0x02, 0xD6, 0x10, 0x68, 0x95},  // 82
+    {0x42, 0xD4, 0x0B, 0x83, 0x71, 0x42, 0xD2, 0x0B, 0x72, 0x66},  // 83
+    {0xE2, 0xD5, 0x0D, 0x13, 0x95, 0x43, 0xD6, 0x0D, 0x71, 0x95},  // 84
+    {0xE2, 0xD5, 0x0B, 0x15, 0x95, 0x43, 0xD6, 0x0D, 0x72, 0x95},  // 85
+    {0xE2, 0xD5, 0x0C, 0x00, 0x09, 0x43, 0xD6, 0x0D, 0x07, 0x09},  // 86
+    {0x12, 0xD7, 0x0D, 0x98, 0x14, 0x39, 0x94, 0x0F, 0x83, 0x10},  // 87
+    {0xE2, 0xD5, 0x0C, 0x67, 0x00, 0x83, 0x92, 0x0D, 0x29, 0x98},  // 88
+    {0x12, 0xD7, 0x0C, 0x98, 0x14, 0x35, 0x94, 0x0D, 0x84, 0x10},  // 89
+    {0xE2, 0xD5, 0x0D, 0x99, 0x94, 0x02, 0xD6, 0x0F, 0x68, 0x95},  // 90
 };
 
-int PanasonicDecode::getBit1(uint8_t input) {
+int PanasonicDecode::getBit7(uint8_t input) {
   return input >> 7;
 }
 
-int PanasonicDecode::getBit1and2(uint8_t input) {
+int PanasonicDecode::getBit7and6(uint8_t input) {
   return (input >> 6) - 1;
 }
 
-int PanasonicDecode::getBit3and4(uint8_t input) {
+int PanasonicDecode::getBit5and4(uint8_t input) {
   return ((input >> 4) & 0b11) - 1;
 }
 
-int PanasonicDecode::getBit5and6(uint8_t input) {
+int PanasonicDecode::getBit3and2(uint8_t input) {
   return ((input >> 2) & 0b11) - 1;
 }
 
-int PanasonicDecode::getBit7and8(uint8_t input) {
+int PanasonicDecode::getBit1and0(uint8_t input) {
   return (input & 0b11) - 1;
 }
 
-int PanasonicDecode::getBit3and4and5(uint8_t input) {
+int PanasonicDecode::getBit5and4and3(uint8_t input) {
   return ((input >> 3) & 0b111) - 1;
 }
 
-int PanasonicDecode::getBit6and7and8(uint8_t input) {
+int PanasonicDecode::getBit2and1and0(uint8_t input) {
   return (input & 0b111) - 1;
 }
 
@@ -146,7 +164,7 @@ int PanasonicDecode::getByteMinus128(uint8_t input) {
   return (int)input - 128;
 }
 
-int PanasonicDecode::getBit5and6Times3(uint8_t input) {
+int PanasonicDecode::getBit3and2Times3(uint8_t input) {
   int encoded = (input >> 2) & 0b11;
   return encoded == 0 ? -1 : encoded * 3;
 }
@@ -157,6 +175,10 @@ float PanasonicDecode::getByteMinus1Div2(uint8_t input) {
 
 float PanasonicDecode::getByteMinus1Div5(uint8_t input) {
   return ((float)input - 1) / 5;
+}
+
+float PanasonicDecode::getByteMinus1Div10(uint8_t input) {
+  return ((float)input - 1) / 10;
 }
 
 float PanasonicDecode::getByteMinus1Div50(uint8_t input) {
@@ -183,25 +205,28 @@ float PanasonicDecode::getKgfCm2ToBar(float input) {
   return input * KGF_CM2_TO_BAR;
 }
 
-float PanasonicDecode::getNibbleOffset(uint8_t input, bool high) {
-  int nibble = high ? (input >> 4) : (input & 0b1111);
-  return ((float)nibble - 8.0f) * 0.5f;
-}
-
-float PanasonicDecode::getByteMinus1Div10(uint8_t input) {
-  return ((float)input - 1.0f) / 10.0f;
-}
-
-int PanasonicDecode::getByteMinus1Times5(uint8_t input) {
-  return ((int)input - 1) * 5;
-}
-
 int PanasonicDecode::getHighNibbleMinus1(uint8_t input) {
   return (input >> 4) - 1;
 }
 
 int PanasonicDecode::getLowNibbleMinus1(uint8_t input) {
   return (input & 0b1111) - 1;
+}
+
+int PanasonicDecode::getHighNibbleMinus1Times5(uint8_t input) {
+  return ((int)(input >> 4) - 1) * 5;
+}
+
+int PanasonicDecode::getLowNibbleMinus1Times5(uint8_t input) {
+  return ((int)(input & 0b1111) - 1) * 5;
+}
+
+float PanasonicDecode::getHighNibbleOffset(uint8_t input) {
+  return ((int)(input >> 4) - 8) / 2.0f;
+}
+
+float PanasonicDecode::getLowNibbleOffset(uint8_t input) {
+  return ((int)(input & 0b1111) - 8) / 2.0f;
 }
 
 int PanasonicDecode::getWordMinus1(const std::vector<uint8_t>& data, uint8_t index) {
